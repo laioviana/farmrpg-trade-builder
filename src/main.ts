@@ -5,7 +5,8 @@ import { cleanState, load, save, type State } from './store';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-const mailable = new Set((catalog.items as string[]).map((n) => n.toLowerCase()));
+const norm = (n: string) => n.trim().toLowerCase().replace(/[\u2018\u2019]/g, "'");
+const mailable = new Set((catalog.items as string[]).map(norm));
 let state: State = load();
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, cls = ''): HTMLElementTagNameMap[K] {
@@ -69,7 +70,7 @@ function persist() {
 function remember() {
   for (const r of state.rows) {
     for (const n of [r.item.trim(), r.forItem.trim()]) {
-      if (n && !state.names.includes(n) && !mailable.has(n.toLowerCase())) state.names.push(n);
+      if (n && !state.names.includes(n) && !mailable.has(norm(n))) state.names.push(n);
     }
   }
   state.names.sort();
@@ -83,7 +84,7 @@ function drawNames() {
 
 function markUnknown(input: HTMLInputElement) {
   const v = input.value.trim();
-  const unknown = mailable.size > 0 && v !== '' && !mailable.has(v.toLowerCase());
+  const unknown = mailable.size > 0 && v !== '' && !mailable.has(norm(v));
   input.classList.toggle('unknown', unknown);
   input.title = unknown ? 'Not in the mailable items list. Check the spelling.' : '';
 }
