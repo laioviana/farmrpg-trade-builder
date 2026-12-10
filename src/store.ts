@@ -18,7 +18,7 @@ export function defaultState(): State {
     version: 1,
     rows: [
       { ...emptyRow('WTS', 'g'), qty: '5k', item: 'Orange Juice', price: '35' },
-      { ...emptyRow('WTB', 'g/k'), qty: '2k', item: 'Iron', price: '10' },
+      { ...emptyRow('WTB', 'g/k'), qty: '10k', item: 'Green Dye', price: '25' },
     ],
     sep: ' | ',
     repeatPrefix: false,
