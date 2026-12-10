@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Build and read FarmRPG WTB / WTS / WTT trade chat messages." />
+    <title>FarmRPG Trade Builder</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>" />
+  </head>
+  <body>
+    <main>
+      <h1>FarmRPG Trade Builder</h1>
+      <p class="sub">Build WTB, WTS and WTT chat messages, or paste one to edit it. <span id="status"></span></p>
+
+      <section class="out" aria-label="Your messages"><div id="msgs"></div></section>
+
+      <div class="opts">
+        <label>Separator
+          <select id="sep">
+            <option value=" | ">|</option>
+            <option value=", ">comma</option>
+            <option value=" - ">dash</option>
+            <option value=" ">space</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="rep" /> Repeat prefix per item</label>
+        <label>Max characters <input class="num" type="number" min="0" step="10" id="max" placeholder="off" inputmode="numeric" /></label>
+      </div>
+
+      <div id="rows"></div>
+      <div class="actions">
+        <button id="add">Add item</button>
+        <button id="clear">Clear all</button>
+      </div>
+      <datalist id="names"></datalist>
+
+      <details class="sec" id="importBox">
+        <summary>Paste a chat message</summary>
+        <textarea id="paste" rows="3" placeholder="WTB 10k ((Green Dye)) | 10k ((Snowball))" aria-label="Chat message to read"></textarea>
+        <div id="pasteWarn" class="warn" role="status"></div>
+        <div class="actions">
+          <button id="pasteReplace" class="primary">Replace list</button>
+          <button id="pasteAppend">Add to list</button>
+        </div>
+      </details>
+
+      <section class="sec">
+        <h2>Presets</h2>
+        <div class="pre"><input id="pname" placeholder="Preset name" aria-label="Preset name" /><button id="psave">Save preset</button></div>
+        <div class="pre"><select id="plist" aria-label="Saved presets"></select><button id="pload">Load</button><button id="pdel">Delete</button></div>
+        <div class="pre">
+          <button id="export">Export to file</button>
+          <label class="filebtn">Import from file <input type="file" id="import" accept="application/json,.json" /></label>
+        </div>
+      </section>
+
+      <p class="hint">
+        Item names must match the game exactly so the icon shows; names not in the mailable list are marked.
+        Units: <b>g</b> flat gold, <b>g/k</b> gold per 1,000, <b>ap</b> Arnold Palmer, <b>ap/k</b> AP per 1,000, <b>nyp</b> name your price.
+        Everything is saved in this browser only. Use Export to move it to another device.
+        <br /><span id="catalog"></span>
+      </p>
+      <footer><a href="https://github.com/laioviana/farmrpg-trade-builder">Source on GitHub</a> · Fan-made, not affiliated with FarmRPG.</footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
