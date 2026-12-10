@@ -5,3 +5,7 @@ dist
 *.local
 .DS_Store
 items-raw.txt
+
+# tasteskill: installed locally, not committed (~36 MB); .taste-skill/ holds its working files
+.claude/skills/design-taste-frontend/
+.taste-skill/
