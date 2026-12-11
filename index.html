@@ -1,13 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Build and read FarmRPG WTB / WTS / WTT trade chat messages." />
     <title>FarmRPG Trade Builder</title>
+    <meta name="description" content="Build and read FarmRPG WTB / WTS / WTT trade chat messages." />
+    <meta name="page-type" content="software" />
+    <meta name="site-kind" content="software" />
+    <meta name="theme-color" content="#e5e1d8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1a1613" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="FarmRPG Trade Builder" />
+    <meta property="og:description" content="Build and read FarmRPG WTB / WTS / WTT trade chat messages." />
+    <meta property="og:type" content="website" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌾</text></svg>" />
   </head>
   <body>
+    <a class="skip" href="#rows">Skip to items</a>
     <main>
       <h1>FarmRPG Trade Builder</h1>
       <p class="sub">Build WTB, WTS and WTT chat messages, or paste one to edit it. <span id="status"></span></p>
@@ -23,14 +31,14 @@
             <option value=" ">space</option>
           </select>
         </label>
-        <label><input type="checkbox" id="rep" /> Repeat prefix per item</label>
+        <label class="check"><input type="checkbox" id="rep" /> Repeat prefix per item</label>
         <label>Max characters <input class="num" type="number" min="0" step="10" id="max" placeholder="off" inputmode="numeric" /></label>
       </div>
 
       <div id="rows"></div>
       <div class="actions">
-        <button id="add">Add item</button>
-        <button id="clear">Clear all</button>
+        <button type="button" id="add" class="btn secondary">Add item</button>
+        <button type="button" id="clear" class="btn quiet">Clear all</button>
       </div>
       <datalist id="names"></datalist>
 
@@ -39,18 +47,18 @@
         <textarea id="paste" rows="3" placeholder="WTB 10k ((Green Dye)) | 10k ((Snowball))" aria-label="Chat message to read"></textarea>
         <div id="pasteWarn" class="warn" role="status"></div>
         <div class="actions">
-          <button id="pasteReplace" class="primary">Replace list</button>
-          <button id="pasteAppend">Add to list</button>
+          <button type="button" id="pasteReplace" class="btn secondary">Replace list</button>
+          <button type="button" id="pasteAppend" class="btn quiet">Add to list</button>
         </div>
       </details>
 
       <section class="sec">
         <h2>Presets</h2>
-        <div class="pre"><input id="pname" placeholder="Preset name" aria-label="Preset name" /><button id="psave">Save preset</button></div>
-        <div class="pre"><select id="plist" aria-label="Saved presets"></select><button id="pload">Load</button><button id="pdel">Delete</button></div>
+        <div class="pre"><input id="pname" placeholder="Preset name" aria-label="Preset name" autocomplete="off" /><button type="button" id="psave" class="btn secondary">Save preset</button></div>
+        <div class="pre"><select id="plist" aria-label="Saved presets"></select><button type="button" id="pload" class="btn secondary">Load</button><button type="button" id="pdel" class="btn quiet">Delete</button></div>
         <div class="pre">
-          <button id="export">Export to file</button>
-          <label class="filebtn">Import from file <input type="file" id="import" accept="application/json,.json" /></label>
+          <button type="button" id="export" class="btn secondary">Export to file</button>
+          <label class="btn secondary filebtn">Import from file <input type="file" id="import" accept="application/json,.json" /></label>
         </div>
       </section>
 
@@ -62,6 +70,7 @@
       </p>
       <footer><a href="https://github.com/laioviana/farmrpg-trade-builder">Source on GitHub</a> · Fan-made, not affiliated with FarmRPG.</footer>
     </main>
+    <div class="toast" id="live" role="status" aria-live="polite"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
