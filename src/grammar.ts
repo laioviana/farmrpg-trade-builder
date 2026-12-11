@@ -3,7 +3,7 @@
  * and the parser (text -> rows).
  *
  *   message  := section ( sep section )*
- *   section  := KIND entry ( sep entry )*          KIND = WTB | WTS | WTT
+ *   section  := [KIND] entry ( sep entry )*        KIND = WTB | WTS | WTT (brackets optional when parsing)
  *   entry    := [qty] ((Item)) [price]             (WTB / WTS)
  *             | [qty] ((Item)) [for [qty] ((Item))] (WTT)
  *   price    := number unit | "nyp"                unit = g | g/k | ap | ap/k
@@ -43,6 +43,8 @@ export function emptyRow(kind: Kind = 'WTS', unit: Unit = 'g'): Row {
 }
 
 const wrap = (name: string) => `((${name.trim()}))`;
+/** The kind is written in brackets, e.g. "[WTS]", so it stands out in chat. */
+export const tag = (kind: Kind) => `[${kind}]`;
 const withQty = (qty: string, name: string) => (qty.trim() ? `${qty.trim()} ` : '') + wrap(name);
 
 export function formatEntry(r: Row): string {
@@ -72,7 +74,7 @@ export function build(rows: Row[], opts: BuildOptions = DEFAULT_OPTIONS): string
       else groups.push({ kind: e.kind, items: [e.text] });
     }
     return groups
-      .map((g) => (opts.repeatPrefix ? g.items.map((t) => `${g.kind} ${t}`).join(opts.sep) : `${g.kind} ${g.items.join(opts.sep)}`))
+      .map((g) => (opts.repeatPrefix ? g.items.map((t) => `${tag(g.kind)} ${t}`).join(opts.sep) : `${tag(g.kind)} ${g.items.join(opts.sep)}`))
       .join(opts.sep);
   };
 
@@ -97,7 +99,7 @@ export interface ParseResult {
 }
 
 const ITEM_RE = /\(\(\s*([^()]+?)\s*\)\)/g;
-const KIND_RE = /\b(WT[BST])\b/gi;
+const KIND_RE = /\[?\b(WT[BST])\b\]?/gi;
 const TOKEN_RE = /\b(nyp|for)\b|(\d[\d.,]*\s*[kKmM]?)(?:\s*(g\/k|gk|g|ap\/k|apk|ap)\b)?(x\b)?/gi;
 const SEP_RE = /[|,;]|\s-\s/;
 

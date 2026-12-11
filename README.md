@@ -17,9 +17,9 @@ Fan-made, not affiliated with FarmRPG.
 Item names are always wrapped in `(( ))`, so the game shows the icon.
 
 ```
-WTB 10k ((Green Dye)) | 10k ((Snowball))
-WTS 5k ((Orange Juice)) 35g | ((Apple)) nyp | WTB 2k ((Iron)) 10g/k
-WTT 5 ((Snowball)) for 1 ((Green Dye))
+[WTB] 10k ((Green Dye)) | 10k ((Snowball))
+[WTS] 5k ((Orange Juice)) 35g | ((Apple)) nyp | [WTB] 2k ((Iron)) 10g/k
+[WTT] 5 ((Snowball)) for 1 ((Green Dye))
 ```
 
 | Unit | Meaning |

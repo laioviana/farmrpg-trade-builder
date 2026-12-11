@@ -7,7 +7,7 @@ const pick = (rows: Row[]) => rows.map(({ kind, qty, item, price, unit, forQty, 
 describe('build', () => {
   it('groups items under one prefix', () => {
     const rows = [row({ kind: 'WTB', qty: '10k', item: 'Green Dye' }), row({ kind: 'WTB', qty: '10k', item: 'Snowball' })];
-    expect(build(rows)).toEqual(['WTB 10k ((Green Dye)) | 10k ((Snowball))']);
+    expect(build(rows)).toEqual(['[WTB] 10k ((Green Dye)) | 10k ((Snowball))']);
   });
 
   it('mixes kinds in order of first appearance', () => {
@@ -16,24 +16,24 @@ describe('build', () => {
       row({ kind: 'WTB', qty: '2k', item: 'Iron', price: '10', unit: 'g/k' }),
       row({ kind: 'WTS', item: 'Apple', unit: 'nyp' }),
     ];
-    expect(build(rows)).toEqual(['WTS 5k ((Orange Juice)) 35g | ((Apple)) nyp | WTB 2k ((Iron)) 10g/k']);
+    expect(build(rows)).toEqual(['[WTS] 5k ((Orange Juice)) 35g | ((Apple)) nyp | [WTB] 2k ((Iron)) 10g/k']);
   });
 
   it('formats WTT pairs', () => {
     expect(build([row({ kind: 'WTT', qty: '5', item: 'Snowball', forQty: '1', forItem: 'Green Dye' })])).toEqual([
-      'WTT 5 ((Snowball)) for 1 ((Green Dye))',
+      '[WTT] 5 ((Snowball)) for 1 ((Green Dye))',
     ]);
   });
 
   it('repeats the prefix and uses a custom separator', () => {
     const rows = [row({ kind: 'WTB', item: 'A' }), row({ kind: 'WTB', item: 'B' })];
-    expect(build(rows, { sep: ', ', repeatPrefix: true, maxChars: 0 })).toEqual(['WTB ((A)), WTB ((B))']);
+    expect(build(rows, { sep: ', ', repeatPrefix: true, maxChars: 0 })).toEqual(['[WTB] ((A)), [WTB] ((B))']);
   });
 
   it('splits by max characters, each message keeping its prefix', () => {
     const rows = ['Aaaa', 'Bbbb', 'Cccc'].map((item) => row({ kind: 'WTB', item }));
-    expect(build(rows, { sep: ' | ', repeatPrefix: false, maxChars: 23 })).toEqual(['WTB ((Aaaa)) | ((Bbbb))', 'WTB ((Cccc))']);
-    expect(build(rows, { sep: ' | ', repeatPrefix: false, maxChars: 22 })).toEqual(['WTB ((Aaaa))', 'WTB ((Bbbb))', 'WTB ((Cccc))']);
+    expect(build(rows, { sep: ' | ', repeatPrefix: false, maxChars: 25 })).toEqual(['[WTB] ((Aaaa)) | ((Bbbb))', '[WTB] ((Cccc))']);
+    expect(build(rows, { sep: ' | ', repeatPrefix: false, maxChars: 24 })).toEqual(['[WTB] ((Aaaa))', '[WTB] ((Bbbb))', '[WTB] ((Cccc))']);
   });
 
   it('skips rows without an item name', () => {
@@ -79,6 +79,13 @@ describe('parse', () => {
       row({ kind: 'WTB', item: 'A' }),
       row({ kind: 'WTB', item: 'B' }),
       row({ kind: 'WTS', qty: '3', item: 'C' }),
+    ]);
+  });
+
+  it('reads bracketed prefixes, with or without spaces', () => {
+    expect(pick(parse('[WTS] 5 ((A)) 10g | [wtb]((B)) nyp').rows)).toEqual([
+      row({ kind: 'WTS', qty: '5', item: 'A', price: '10', unit: 'g' }),
+      row({ kind: 'WTB', item: 'B', unit: 'nyp' }),
     ]);
   });
 
