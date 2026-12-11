@@ -5,7 +5,7 @@ import { cleanState, load, save, type State } from './store';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-const norm = (n: string) => n.trim().toLowerCase().replace(/[\u2018\u2019]/g, "'");
+const norm = (n: string) => n.trim().toLowerCase().replace(/[‘’]/g, "'");
 const mailable = new Set((catalog.items as string[]).map(norm));
 let state: State = load();
 
@@ -16,13 +16,31 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
   return e;
 }
 
+// ------------------------------------------------------------ feedback
+
+let toastTimer = 0;
+function say(text: string) {
+  const t = $('live');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => t.classList.remove('show'), 1800);
+}
+
 // ------------------------------------------------------------ output
 
-function copy(text: string, btn: HTMLButtonElement) {
+let messages: string[] = [];
+
+function copy(text: string, btn: HTMLButtonElement, label: string, after?: () => void) {
   const done = () => {
-    const old = btn.textContent;
     btn.textContent = 'Copied';
-    setTimeout(() => (btn.textContent = old), 1400);
+    btn.classList.add('done');
+    say(`${label} copied`);
+    setTimeout(() => {
+      btn.classList.remove('done');
+      if (after) after();
+      else btn.textContent = 'Copy';
+    }, 1200);
   };
   const fallback = () => {
     const ta = el('textarea', { value: text });
@@ -40,18 +58,21 @@ function copy(text: string, btn: HTMLButtonElement) {
 }
 
 function refresh() {
-  const list = build(state.rows, { sep: state.sep, repeatPrefix: state.repeatPrefix, maxChars: state.maxChars });
+  messages = build(state.rows, { sep: state.sep, repeatPrefix: state.repeatPrefix, maxChars: state.maxChars });
   const msgs = $('msgs');
   msgs.replaceChildren();
-  if (!list.length) msgs.appendChild(el('div', { textContent: 'Add an item to start.' }, 'count'));
-  list.forEach((text, n) => {
-    const ta = el('textarea', { readOnly: true, value: text, rows: 2 });
-    ta.setAttribute('aria-label', `Message ${n + 1}`);
-    const btn = el('button', { textContent: 'Copy' }, 'primary');
-    btn.addEventListener('click', () => copy(text, btn));
-    const info = (list.length > 1 ? `Message ${n + 1} of ${list.length} · ` : '') + `${text.length} characters`;
-    const bar = el('div', {}, 'bar');
-    bar.append(el('span', { textContent: info }, 'count'), btn);
+  if (!messages.length) msgs.appendChild(el('div', { textContent: 'Add an item to start.' }, 'count'));
+  messages.forEach((text, n) => {
+    const label = messages.length > 1 ? `Message ${n + 1} of ${messages.length}` : 'Message';
+    const ta = el('textarea', { readOnly: true, value: text, rows: 2 }, 'chat');
+    ta.setAttribute('aria-label', label);
+    const btn = el('button', { type: 'button', textContent: 'Copy' }, 'btn primary');
+    if (messages.length > 1) btn.setAttribute('aria-label', `Copy message ${n + 1} of ${messages.length}`);
+    btn.addEventListener('click', () => copy(text, btn, label));
+    const info = (messages.length > 1 ? `Message ${n + 1} of ${messages.length} · ` : '') + `${text.length} characters`;
+    const over = state.maxChars > 0 && text.length > state.maxChars;
+    const bar = el('div', {}, 'msg-bar');
+    bar.append(el('span', { textContent: info }, over ? 'count over' : 'count'), btn);
     const box = el('div', {}, 'msg');
     box.append(ta, bar);
     msgs.appendChild(box);
@@ -62,7 +83,10 @@ function refresh() {
 }
 
 function persist() {
-  $('status').textContent = save(state) ? '· Saved in this browser' : '· Not saved (storage blocked)';
+  const ok = save(state);
+  const s = $('status');
+  s.textContent = ok ? '· Saved in this browser' : '· Not saved (storage blocked)';
+  s.classList.toggle('bad', !ok);
 }
 
 // ------------------------------------------------------------ rows
@@ -89,9 +113,15 @@ function markUnknown(input: HTMLInputElement) {
   input.title = unknown ? 'Not in the mailable items list. Check the spelling.' : '';
 }
 
-function select<T extends string>(options: readonly T[], value: T, label: string, cls: string, text = (v: T) => v as string) {
-  const s = el('select', {}, cls);
-  s.setAttribute('aria-label', label);
+/** A labelled field: a small visible caption over the control. */
+function field(caption: string, control: HTMLElement, area: string) {
+  const l = el('label', {}, `rf rf-${area}`);
+  l.append(el('span', { textContent: caption }), control);
+  return l;
+}
+
+function select<T extends string>(options: readonly T[], value: T, text = (v: T) => v as string) {
+  const s = el('select');
   for (const v of options) s.appendChild(el('option', { value: v, textContent: text(v), selected: v === value }));
   return s;
 }
@@ -100,10 +130,11 @@ function render() {
   const rowsEl = $('rows');
   rowsEl.replaceChildren();
   state.rows.forEach((r, n) => {
-    const d = el('div', {}, r.kind === 'WTT' ? 'row wtt' : 'row');
-    const input = (key: keyof Row, placeholder: string, label: string, cls: string, isItem = false) => {
-      const e = el('input', { value: r[key], placeholder }, cls);
-      e.setAttribute('aria-label', label);
+    const d = el('div', {}, `row ${r.kind.toLowerCase()}`);
+    d.setAttribute('role', 'group');
+    d.setAttribute('aria-label', `Item ${n + 1}`);
+    const input = (key: keyof Row, placeholder: string, isItem = false) => {
+      const e = el('input', { value: r[key], placeholder, autocomplete: 'off' });
       e.addEventListener('input', () => {
         (r[key] as string) = e.value;
         if (isItem) markUnknown(e);
@@ -111,44 +142,49 @@ function render() {
       });
       if (isItem) {
         e.setAttribute('list', 'names');
-        e.autocomplete = 'off';
+        e.className = 'item';
         e.addEventListener('change', remember);
         markUnknown(e);
       }
       return e;
     };
 
-    const kind = select(KINDS, r.kind, 'Type', 'a-t');
+    const kind = select(KINDS, r.kind);
+    kind.className = 'kind';
     kind.addEventListener('change', () => {
       r.kind = kind.value as Row['kind'];
       render();
       refresh();
+      rowsEl.children[n]?.querySelector<HTMLSelectElement>('.kind')?.focus();
     });
-    const del = el('button', { textContent: '×' }, 'x');
-    del.setAttribute('aria-label', 'Remove item');
+    const del = el('button', { type: 'button', textContent: '×' }, 'btn quiet x');
+    del.setAttribute('aria-label', `Remove item ${n + 1}`);
     del.addEventListener('click', () => {
       state.rows.splice(n, 1);
       if (!state.rows.length) state.rows.push(emptyRow());
       render();
       refresh();
+      const rows = rowsEl.querySelectorAll<HTMLButtonElement>('.x');
+      (rows[Math.min(n, rows.length - 1)] ?? $('add')).focus();
     });
 
-    const qty = input('qty', '5k', 'Quantity', 'a-q');
-    const item = input('item', 'Item name', 'Item', 'a-i', true);
+    const parts = [field('Type', kind, 't'), field('Qty', input('qty', '5k'), 'q'), field('Item', input('item', 'Item name', true), 'i')];
     if (r.kind === 'WTT') {
-      d.append(kind, qty, item, input('forQty', 'for qty', 'Quantity wanted', 'a-fq'), input('forItem', 'For item', 'Item wanted', 'a-fi', true), del);
+      parts.push(field('For qty', input('forQty', '1'), 'fq'), field('For item', input('forItem', 'Item wanted', true), 'fi'));
     } else {
-      const price = input('price', r.unit === 'nyp' ? '—' : '35', 'Price', 'a-p');
+      const price = input('price', r.unit === 'nyp' ? '—' : '35');
       price.disabled = r.unit === 'nyp';
-      const unit = select(UNITS, r.unit, 'Unit', 'a-u', (v) => v || 'none');
+      price.inputMode = 'decimal';
+      const unit = select(UNITS, r.unit, (v) => v || 'none');
       unit.addEventListener('change', () => {
         r.unit = unit.value as Row['unit'];
         price.disabled = r.unit === 'nyp';
         price.placeholder = r.unit === 'nyp' ? '—' : '35';
         refresh();
       });
-      d.append(kind, qty, item, price, unit, del);
+      parts.push(field('Price', price, 'p'), field('Unit', unit, 'u'));
     }
+    d.append(...parts, del);
     rowsEl.appendChild(d);
   });
 }
@@ -159,6 +195,9 @@ function drawPresets(selected?: string) {
   const keys = Object.keys(state.presets).sort();
   const sel = $<HTMLSelectElement>('plist');
   sel.replaceChildren(...(keys.length ? keys.map((k) => el('option', { value: k, textContent: k })) : [el('option', { value: '', textContent: 'No presets yet' })]));
+  sel.disabled = !keys.length;
+  $<HTMLButtonElement>('pload').disabled = !keys.length;
+  $<HTMLButtonElement>('pdel').disabled = !keys.length;
   if (selected) sel.value = selected;
 }
 
@@ -199,12 +238,13 @@ $('add').addEventListener('click', () => {
   state.rows.push(emptyRow(last?.kind ?? 'WTS', last && last.unit !== 'nyp' ? last.unit : 'g'));
   render();
   refresh();
-  $('rows').lastElementChild?.querySelector<HTMLInputElement>('.a-i')?.focus();
+  $('rows').lastElementChild?.querySelector<HTMLInputElement>('.item')?.focus();
 });
 $('clear').addEventListener('click', () => {
   state.rows = [emptyRow()];
   render();
   refresh();
+  say('List cleared');
 });
 
 function importPaste(mode: 'replace' | 'append') {
@@ -217,7 +257,9 @@ function importPaste(mode: 'replace' | 'append') {
   remember();
   render();
   refresh();
-  $('pasteWarn').textContent = [`Loaded ${rows.length} item${rows.length > 1 ? 's' : ''}.`, ...warnings].join(' ');
+  const loaded = `Loaded ${rows.length} item${rows.length > 1 ? 's' : ''}.`;
+  $('pasteWarn').textContent = [loaded, ...warnings].join(' ');
+  say(loaded);
 }
 $('pasteReplace').addEventListener('click', () => importPaste('replace'));
 $('pasteAppend').addEventListener('click', () => importPaste('append'));
@@ -231,6 +273,7 @@ $('psave').addEventListener('click', () => {
   nameEl.value = '';
   drawPresets(name);
   persist();
+  say(`Preset "${name}" saved`);
 });
 $('pload').addEventListener('click', () => {
   const k = $<HTMLSelectElement>('plist').value;
@@ -238,6 +281,7 @@ $('pload').addEventListener('click', () => {
   state.rows = clone(state.presets[k]);
   render();
   refresh();
+  say(`Preset "${k}" loaded`);
 });
 $('pdel').addEventListener('click', () => {
   const k = $<HTMLSelectElement>('plist').value;
@@ -245,6 +289,7 @@ $('pdel').addEventListener('click', () => {
   delete state.presets[k];
   drawPresets();
   persist();
+  say(`Preset "${k}" deleted`);
 });
 
 $('export').addEventListener('click', () => {
@@ -263,6 +308,7 @@ $<HTMLInputElement>('import').addEventListener('change', async (e) => {
     if (!confirm('Replace your list and settings with this file? Presets are merged.')) return;
     state = { ...incoming, presets: { ...state.presets, ...incoming.presets }, names: [...new Set([...state.names, ...incoming.names])] };
     redrawAll();
+    say('File imported');
   } catch {
     alert('That file is not a valid export.');
   }
