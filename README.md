@@ -2,7 +2,7 @@
 
 A small web tool for writing — and reading — FarmRPG trade chat messages.
 
-**▶ Use it: <https://farmrpg-trade-builder.8bitgame.workers.dev/>**
+**▶ Use it: <https://farmrpg-trade.pages.dev/>**
 
 - Build **WTB / WTS / WTT** lines with quantities and prices, all in one message.
 - Paste a message from chat to turn it back into an editable list.
@@ -48,11 +48,12 @@ The message grammar lives in `src/grammar.ts`; `build()` and `parse()` are teste
 
 ## Deploying (Cloudflare)
 
-Live at <https://farmrpg-trade-builder.8bitgame.workers.dev/>, a Cloudflare Worker that only serves static files.
-Cloudflare's Git integration builds every push to `main`:
+Live at <https://farmrpg-trade.pages.dev/>, a Cloudflare Pages project that only serves static files.
+Cloudflare Pages' Git integration builds every push to `main`:
 
+- Project name: `farmrpg-trade` (sets the `farmrpg-trade.pages.dev` address)
 - Build command: `npm run build`
-- Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`, which serves the `dist/` folder)
+- Build output directory: `dist` (also set as `pages_build_output_dir` in `wrangler.jsonc`)
 
 No server code and no environment variables are needed.
 
