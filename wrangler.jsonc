@@ -1,0 +1,9 @@
+// Cloudflare Workers config: serves the static Vite build, no server code.
+// Cloudflare's Git integration runs `npm run build`, then `npx wrangler deploy` with this file.
+{
+  "name": "farmrpg-trade-builder",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}

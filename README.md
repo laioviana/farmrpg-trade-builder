@@ -48,8 +48,12 @@ The message grammar lives in `src/grammar.ts`; `build()` and `parse()` are teste
 
 ## Deploying (Cloudflare)
 
-Live at <https://farmrpg-trade-builder.8bitgame.workers.dev/>, deployed by Cloudflare's Git integration:
-every push to `main` runs `npm run build` and serves the static `dist/` folder.
+Live at <https://farmrpg-trade-builder.8bitgame.workers.dev/>, a Cloudflare Worker that only serves static files.
+Cloudflare's Git integration builds every push to `main`:
+
+- Build command: `npm run build`
+- Deploy command: `npx wrangler deploy` (reads `wrangler.jsonc`, which serves the `dist/` folder)
+
 No server code and no environment variables are needed.
 
 ## License
