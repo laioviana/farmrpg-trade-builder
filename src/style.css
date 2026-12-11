@@ -188,6 +188,15 @@ input[type=checkbox] { width: 20px; height: 20px; min-height: 0; margin: 0; acce
 .pre input, .pre select { flex: 1; min-width: 140px; width: auto; }
 .sec { margin-top: var(--s5); padding-top: var(--s3); border-top: 1px solid var(--line); }
 summary { cursor: pointer; font: 700 1.1rem/1.2 var(--f-head); min-height: var(--h); display: flex; align-items: center; border-radius: var(--r-sm); }
+summary { list-style: none; gap: var(--s3); }
+summary::-webkit-details-marker { display: none; }
+/* Chevron: points right when closed, down when open, so the section reads as expandable. */
+summary::before {
+  content: ""; flex: none; width: 8px; height: 8px; margin-left: 2px;
+  border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform .15s ease;
+}
+details[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px); }
 summary:hover { color: var(--accent); }
 details[open] summary { margin-bottom: var(--s2); }
 .warn { color: var(--warn); font-size: .88rem; min-height: 1em; margin-top: var(--s1); }
