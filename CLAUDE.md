@@ -1,8 +1,8 @@
 # FarmRPG Trade Builder
 
 Static web tool (Vite + TypeScript, no framework) that builds and reads FarmRPG trade chat messages
-(`WTB` / `WTS` / `WTT`, item names wrapped in `((Item))`). Deployed as a static-assets Cloudflare Worker from `main`
-(`wrangler.jsonc` serves `dist/`, no Worker script).
+(`WTB` / `WTS` / `WTT`, item names wrapped in `((Item))`). Deployed to Cloudflare Pages from `main`
+as <https://farmrpg-trade-builder.pages.dev/> (`wrangler.jsonc` sets `pages_build_output_dir: ./dist`, no Functions).
 
 ## At the start of every session
 
