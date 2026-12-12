@@ -1,7 +1,7 @@
 // Cloudflare Pages config: serves the static Vite build, no server code.
 // Cloudflare Pages' Git integration runs `npm run build` and publishes `dist/` (pages_build_output_dir).
 {
-  "name": "farmrpg-trade",
+  "name": "farmrpg-trade-builder",
   "compatibility_date": "2026-12-01",
   "pages_build_output_dir": "./dist"
 }
