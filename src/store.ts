@@ -30,6 +30,9 @@ export function defaultState(): State {
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
+/** "__proto__" can't be a preset key: assigning it would change the object's prototype instead of adding a preset. */
+export const isPresetName = (name: string) => name.trim() !== '' && name !== '__proto__';
+
 /** Coerce anything (old saves, imported files) into valid rows. */
 export function cleanRows(input: unknown): Row[] {
   if (!Array.isArray(input)) return [];
@@ -48,7 +51,7 @@ export function cleanState(input: unknown): State {
   const rows = cleanRows(o.rows);
   const presets: Record<string, Row[]> = {};
   if (o.presets && typeof o.presets === 'object') {
-    for (const [k, v] of Object.entries(o.presets)) presets[k] = cleanRows(v);
+    for (const [k, v] of Object.entries(o.presets)) if (isPresetName(k)) presets[k] = cleanRows(v);
   }
   return {
     version: 1,
