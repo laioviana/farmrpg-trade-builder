@@ -2,10 +2,10 @@ import './style.css';
 import catalog from './data/items.json';
 import { build, emptyRow, KINDS, parse, UNITS, type Row } from './grammar';
 import { cleanState, load, save, type State } from './store';
+import { index, norm, suggest, type Index } from './suggest';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-const norm = (n: string) => n.trim().toLowerCase().replace(/[‘’]/g, "'");
 const mailable = new Set((catalog.items as string[]).map(norm));
 let state: State = load();
 
@@ -57,7 +57,15 @@ function copy(text: string, btn: HTMLButtonElement, label: string, after?: () =>
   else fallback();
 }
 
+/** Coalesce rebuilds to one per frame: typing fast on a phone otherwise relayouts on every key. */
+let refreshFrame = 0;
+function scheduleRefresh() {
+  if (!refreshFrame) refreshFrame = requestAnimationFrame(refresh);
+}
+
 function refresh() {
+  cancelAnimationFrame(refreshFrame);
+  refreshFrame = 0;
   messages = build(state.rows, { sep: state.sep, repeatPrefix: state.repeatPrefix, maxChars: state.maxChars });
   const msgs = $('msgs');
   msgs.replaceChildren();
@@ -79,10 +87,21 @@ function refresh() {
     ta.style.height = 'auto';
     ta.style.height = `${ta.scrollHeight}px`;
   });
-  persist();
+  persistSoon();
 }
 
+/** localStorage writes are synchronous; while typing, write once the user pauses. */
+let saveTimer = 0;
+function persistSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(persist, 400);
+}
+addEventListener('pagehide', () => saveTimer && persist());
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && saveTimer && persist());
+
 function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
   const ok = save(state);
   const s = $('status');
   s.textContent = ok ? '· Saved in this browser' : '· Not saved (storage blocked)';
@@ -101,9 +120,89 @@ function remember() {
   drawNames();
 }
 
+let names: Index = index([]);
 function drawNames() {
-  const all = [...new Set([...(catalog.items as string[]), ...state.names])].sort();
-  $('names').replaceChildren(...all.map((n) => el('option', { value: n })));
+  names = index([...(catalog.items as string[]), ...state.names]);
+}
+
+// ------------------------------------------------------------ item suggestions
+
+/** One shared listbox, moved under whichever item field is being typed in. */
+const list = el('ul', { id: 'suggest', hidden: true }, 'suggest');
+list.setAttribute('role', 'listbox');
+list.setAttribute('aria-label', 'Item suggestions');
+let owner: HTMLInputElement | null = null;
+let pick: ((v: string) => void) | null = null;
+let shown: string[] = [];
+let active = -1;
+
+function closeSuggest() {
+  list.hidden = true;
+  shown = [];
+  active = -1;
+  owner?.setAttribute('aria-expanded', 'false');
+  owner?.removeAttribute('aria-activedescendant');
+}
+
+function openSuggest(input: HTMLInputElement, onPick: (v: string) => void) {
+  owner = input;
+  pick = onPick;
+  const next = suggest(names, input.value);
+  if (!next.length) return closeSuggest();
+  if (list.parentElement !== input.parentElement) input.after(list);
+  if (next.join('\n') !== shown.join('\n')) {
+    shown = next;
+    active = -1;
+    list.replaceChildren(
+      ...next.map((n, i) => {
+        const li = el('li', { id: `suggest-${i}`, textContent: n });
+        li.setAttribute('role', 'option');
+        return li;
+      }),
+    );
+  }
+  list.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  highlight(active);
+}
+
+function highlight(i: number) {
+  active = i;
+  [...list.children].forEach((li, n) => li.setAttribute('aria-selected', String(n === i)));
+  if (i >= 0) {
+    owner?.setAttribute('aria-activedescendant', `suggest-${i}`);
+    list.children[i]?.scrollIntoView({ block: 'nearest' });
+  } else owner?.removeAttribute('aria-activedescendant');
+}
+
+function choose(i: number) {
+  const v = shown[i];
+  if (v === undefined || !owner || !pick) return;
+  owner.value = v;
+  pick(v);
+  closeSuggest();
+}
+
+// Keep focus (and the phone keyboard) in the field while a suggestion is tapped.
+list.addEventListener('mousedown', (e) => e.preventDefault());
+list.addEventListener('click', (e) => {
+  const li = (e.target as HTMLElement).closest('li');
+  if (li) choose([...list.children].indexOf(li));
+});
+
+function suggestKeys(e: KeyboardEvent) {
+  if (list.hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    const n = shown.length;
+    highlight(e.key === 'ArrowDown' ? (active + 1) % n : (active - 1 + n) % n);
+  } else if (e.key === 'Enter' && active >= 0) {
+    e.preventDefault();
+    choose(active);
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    closeSuggest();
+  }
 }
 
 function markUnknown(input: HTMLInputElement) {
@@ -127,6 +226,7 @@ function select<T extends string>(options: readonly T[], value: T, text = (v: T)
 }
 
 function render() {
+  closeSuggest();
   const rowsEl = $('rows');
   rowsEl.replaceChildren();
   state.rows.forEach((r, n) => {
@@ -135,14 +235,25 @@ function render() {
     d.setAttribute('aria-label', `Item ${n + 1}`);
     const input = (key: keyof Row, placeholder: string, isItem = false) => {
       const e = el('input', { value: r[key], placeholder, autocomplete: 'off' });
-      e.addEventListener('input', () => {
-        (r[key] as string) = e.value;
+      const set = (v: string) => {
+        (r[key] as string) = v;
         if (isItem) markUnknown(e);
-        refresh();
+        scheduleRefresh();
+      };
+      e.addEventListener('input', () => {
+        set(e.value);
+        if (isItem) openSuggest(e, set);
       });
       if (isItem) {
-        e.setAttribute('list', 'names');
         e.className = 'item';
+        Object.assign(e, { autocapitalize: 'words', spellcheck: false });
+        e.setAttribute('autocorrect', 'off');
+        e.setAttribute('role', 'combobox');
+        e.setAttribute('aria-autocomplete', 'list');
+        e.setAttribute('aria-controls', 'suggest');
+        e.setAttribute('aria-expanded', 'false');
+        e.addEventListener('keydown', suggestKeys);
+        e.addEventListener('blur', () => owner === e && closeSuggest());
         e.addEventListener('change', remember);
         markUnknown(e);
       }
