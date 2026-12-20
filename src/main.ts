@@ -1,7 +1,7 @@
 import './style.css';
 import catalog from './data/items.json';
 import { build, emptyRow, KINDS, parse, UNITS, type Row } from './grammar';
-import { cleanState, load, save, type State } from './store';
+import { cleanState, isPresetName, load, save, type State } from './store';
 import { index, norm, suggest, type Index } from './suggest';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -379,6 +379,10 @@ $('psave').addEventListener('click', () => {
   const nameEl = $<HTMLInputElement>('pname');
   const name = nameEl.value.trim();
   if (!name) return nameEl.focus();
+  if (!isPresetName(name)) {
+    say('Pick a different preset name');
+    return nameEl.focus();
+  }
   remember();
   state.presets[name] = clone(state.rows);
   nameEl.value = '';
