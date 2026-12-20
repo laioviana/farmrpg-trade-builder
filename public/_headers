@@ -1,4 +1,4 @@
-# Security headers for every response, applied by Cloudflare Workers static assets.
+# Security headers for every response, applied by Cloudflare Pages.
 # The CSP allows only this site's own files (plus the data: favicon): the tool makes no
 # external requests, and anything that tries to will be blocked. Adding an outside
 # resource means changing this policy on purpose.
