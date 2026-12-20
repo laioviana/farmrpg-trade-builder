@@ -89,6 +89,16 @@ describe('parse', () => {
     ]);
   });
 
+  it('reads item names that contain brackets', () => {
+    expect(pick(parse('[WTS] 2 ((Pot of Gold (Large))) 500g | ((Iron)) 5g').rows)).toEqual([
+      row({ qty: '2', item: 'Pot of Gold (Large)', price: '500', unit: 'g' }),
+      row({ item: 'Iron', price: '5', unit: 'g' }),
+    ]);
+    expect(pick(parse('WTT ((Pot of Gold (Small))) for 2 ((Pot of Gold (Medium)))').rows)).toEqual([
+      row({ kind: 'WTT', item: 'Pot of Gold (Small)', forQty: '2', forItem: 'Pot of Gold (Medium)' }),
+    ]);
+  });
+
   it('warns when there are no (( )) items', () => {
     expect(parse('WTB green dye').warnings[0]).toMatch(/\(\( \)\)/);
   });
@@ -98,7 +108,9 @@ describe('parse', () => {
       row({ kind: 'WTS', qty: '5k', item: 'Orange Juice', price: '35', unit: 'g' }),
       row({ kind: 'WTS', qty: '1', item: 'Apple', unit: 'nyp' }),
       row({ kind: 'WTB', qty: '2k', item: 'Iron', price: '1.5', unit: 'ap/k' }),
+      row({ kind: 'WTB', qty: '2', item: 'Pot of Gold (Medium)', price: '900', unit: 'g' }),
       row({ kind: 'WTT', qty: '5', item: 'Snowball', forQty: '1', forItem: 'Green Dye' }),
+      row({ kind: 'WTT', qty: '1', item: 'Pot of Gold (Large)', forQty: '3', forItem: 'Pot of Gold (Small)' }),
     ];
     for (const opts of [
       { sep: ' | ', repeatPrefix: false, maxChars: 0 },

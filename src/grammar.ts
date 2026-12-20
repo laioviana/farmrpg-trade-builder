@@ -98,7 +98,8 @@ export interface ParseResult {
   warnings: string[];
 }
 
-const ITEM_RE = /\(\(\s*([^()]+?)\s*\)\)/g;
+// A name may hold one level of brackets, e.g. "((Pot of Gold (Large)))".
+const ITEM_RE = /\(\(\s*((?:[^()]|\([^()]*\))+?)\s*\)\)/g;
 const KIND_RE = /\[?\b(WT[BST])\b\]?/gi;
 const TOKEN_RE = /\b(nyp|for)\b|(\d[\d.,]*\s*[kKmM]?)(?:\s*(g\/k|gk|g|ap\/k|apk|ap)\b)?(x\b)?/gi;
 const SEP_RE = /[|,;]|\s-\s/;

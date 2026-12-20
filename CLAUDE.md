@@ -22,5 +22,6 @@ Do not refresh it unasked: it needs the user's logged-in FarmRPG session.
 
 - `npm test` and `npm run build` must pass before committing.
 - No backend, no tracking, no external requests at runtime. User data stays in the browser.
+  `public/_headers` enforces this with a strict CSP; inline `<script>`/`<style>` and outside URLs are blocked in production.
 - Never store FarmRPG cookies, passwords, or session tokens in the repo, CI, or `.env` files.
 - Item icons are not shown (no hotlinking or rehosting of game images).

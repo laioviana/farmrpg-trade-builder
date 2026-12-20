@@ -57,6 +57,14 @@ Cloudflare Pages' Git integration builds every push to `main`:
 
 No server code and no environment variables are needed.
 
+The site address is written into `index.html` for link previews (`og:url`, `og:image`, `canonical`).
+If the site moves to another domain, update those three tags. The preview image `public/og-image.png`
+and `public/apple-touch-icon.png` are rendered from `scripts/og-image.html` and `scripts/touch-icon.html`.
+
+`public/_headers` sets the security headers Cloudflare sends with every page, including a Content Security
+Policy that only allows the site's own files. Loading anything from another site (a font, script, analytics)
+will be blocked until that policy is changed. `vite dev` and `vite preview` don't apply this file.
+
 ## License
 
 MIT

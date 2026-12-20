@@ -1,0 +1,11 @@
+# Security headers for every response, applied by Cloudflare Workers static assets.
+# The CSP allows only this site's own files (plus the data: favicon): the tool makes no
+# external requests, and anything that tries to will be blocked. Adding an outside
+# resource means changing this policy on purpose.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
