@@ -13,6 +13,26 @@ export interface State {
 
 const KEY = 'farmrpg-trade-builder:v1';
 
+/** Separators offered in the UI; anything else (an edited export) falls back to the default. */
+export const SEPS = [' | ', ', ', ' - ', ' '] as const;
+
+/** Typed item names kept as suggestions; the oldest are dropped past this. */
+export const MAX_NAMES = 200;
+
+/** Largest export file accepted on import. A real export is a few kB. */
+export const MAX_IMPORT_BYTES = 1_000_000;
+
+/** Add names to the remembered list: no duplicates, oldest first, at most MAX_NAMES. */
+export function addNames(names: readonly string[], more: Iterable<string>): string[] {
+  const out = [...names];
+  for (const n of more) {
+    const i = out.indexOf(n);
+    if (i >= 0) out.splice(i, 1);
+    out.push(n);
+  }
+  return out.slice(-MAX_NAMES);
+}
+
 export function defaultState(): State {
   return {
     version: 1,
@@ -56,11 +76,11 @@ export function cleanState(input: unknown): State {
   return {
     version: 1,
     rows: rows.length ? rows : d.rows,
-    sep: typeof o.sep === 'string' ? o.sep : d.sep,
+    sep: SEPS.includes(o.sep as never) ? (o.sep as string) : d.sep,
     repeatPrefix: o.repeatPrefix === true,
     maxChars: typeof o.maxChars === 'number' && o.maxChars > 0 ? o.maxChars : 0,
     presets,
-    names: Array.isArray(o.names) ? o.names.filter((n): n is string => typeof n === 'string') : [],
+    names: Array.isArray(o.names) ? addNames([], o.names.filter((n): n is string => typeof n === 'string' && n.trim() !== '')) : [],
   };
 }
 
