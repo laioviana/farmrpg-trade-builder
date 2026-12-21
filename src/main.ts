@@ -1,7 +1,7 @@
 import './style.css';
 import catalog from './data/items.json';
 import { build, emptyRow, KINDS, parse, UNITS, type Row } from './grammar';
-import { cleanState, isPresetName, load, save, type State } from './store';
+import { addNames, cleanState, isPresetName, load, MAX_IMPORT_BYTES, save, type State } from './store';
 import { index, norm, suggest, type Index } from './suggest';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -111,18 +111,18 @@ function persist() {
 // ------------------------------------------------------------ rows
 
 function remember() {
-  for (const r of state.rows) {
-    for (const n of [r.item.trim(), r.forItem.trim()]) {
-      if (n && !state.names.includes(n) && !mailable.has(norm(n))) state.names.push(n);
-    }
-  }
-  state.names.sort();
+  const typed = state.rows.flatMap((r) => [r.item.trim(), r.forItem.trim()]);
+  const fresh = typed.filter((n) => n && !state.names.includes(n) && !mailable.has(norm(n)));
+  if (fresh.length) state.names = addNames(state.names, fresh);
   drawNames();
 }
 
 let names: Index = index([]);
 function drawNames() {
   names = index([...(catalog.items as string[]), ...state.names]);
+  const forget = $<HTMLButtonElement>('forget');
+  forget.disabled = !state.names.length;
+  forget.textContent = state.names.length ? `Forget typed names (${state.names.length})` : 'Forget typed names';
 }
 
 // ------------------------------------------------------------ item suggestions
@@ -407,6 +407,14 @@ $('pdel').addEventListener('click', () => {
   say(`Preset "${k}" deleted`);
 });
 
+$('forget').addEventListener('click', () => {
+  if (!confirm('Forget the item names you typed? They will no longer be suggested.')) return;
+  state.names = [];
+  drawNames();
+  persist();
+  say('Typed names forgotten');
+});
+
 $('export').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = el('a', { href: URL.createObjectURL(blob), download: `farmrpg-trades-${new Date().toISOString().slice(0, 10)}.json` });
@@ -418,10 +426,14 @@ $<HTMLInputElement>('import').addEventListener('change', async (e) => {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
+  if (file.size > MAX_IMPORT_BYTES) {
+    alert('That file is too large to be an export from this tool.');
+    return;
+  }
   try {
     const incoming = cleanState(JSON.parse(await file.text()));
     if (!confirm('Replace your list and settings with this file? Presets are merged.')) return;
-    state = { ...incoming, presets: { ...state.presets, ...incoming.presets }, names: [...new Set([...state.names, ...incoming.names])] };
+    state = { ...incoming, presets: { ...state.presets, ...incoming.presets }, names: addNames(state.names, incoming.names) };
     redrawAll();
     say('File imported');
   } catch {
